@@ -1,0 +1,933 @@
+<!DOCTYPE html>
+<html lang="zh-TW">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover">
+  <title>哩程攻略 v7.5（結帳日自動重置）</title>
+
+  <link href="https://fonts.googleapis.com/css2?family=Varela+Round&family=Mali:wght@500;700&display=swap" rel="stylesheet">
+  <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.0/dist/css/bootstrap.min.css" rel="stylesheet">
+
+  <style>
+    /* =========================
+       CSS 樣式表
+       ========================= */
+    :root {
+      --bg-main: #fffdf9;
+      --bg-card: #ffffff;
+      --primary: #60a5fa;
+      --primary-dark: #2563eb;
+      --text-header: #334155;
+      --text-body: #475569;
+      --text-light: #94a3b8;
+      --shadow-draw: 3px 3px 0px rgba(0,0,0,0.06);
+      --radius-box: 24px;
+      --radius-pill: 50px;
+      --font-hand: 'Mali', cursive;
+      --font-main: 'Varela Round', sans-serif;
+    }
+
+    body {
+      background-color: var(--bg-main);
+      color: var(--text-body);
+      font-family: var(--font-main);
+      padding-bottom: 140px;
+      min-height: 100vh;
+      background-image: radial-gradient(#e0f2fe 2px, transparent 2px);
+      background-size: 24px 24px;
+    }
+
+    h1,h2,h3,h4,h5,h6 { font-family: var(--font-hand); font-weight: 700; color: var(--text-header); }
+
+    .header {
+      background: #ffffff; padding: 15px 20px 30px 20px;
+      border-bottom-left-radius: 36px; border-bottom-right-radius: 36px;
+      position: sticky; top: 0; z-index: 1000;
+      box-shadow: var(--shadow-draw); margin-bottom: -20px;
+      display: flex; justify-content: space-between; align-items: center;
+      height: 100px; border-bottom: 3px dashed #bae6fd;
+    }
+    .header-icon {
+      width: 44px; height: 44px; background: #eff6ff; border: 2px solid #bfdbfe;
+      border-radius: 50%; display: flex; align-items: center; justify-content: center;
+      color: var(--primary); font-size: 1.2rem; transform: rotate(-5deg);
+    }
+    .header-title h5 { margin: 0; font-size: 1.4rem; color: var(--primary-dark); }
+    .header-title small { color: var(--text-light); font-size: 0.8rem; font-family: var(--font-hand); }
+
+    .container-custom { padding: 0 16px; position: relative; z-index: 101; }
+    .card-box {
+      background: var(--bg-card);
+      border-radius: var(--radius-box);
+      padding: 20px; margin-bottom: 16px;
+      border: 2px solid #f1f5f9;
+      box-shadow: var(--shadow-draw);
+      position: relative;
+    }
+
+    .form-label {
+      font-weight: 700; color: var(--text-header);
+      margin-bottom: 6px; font-size: 0.9rem; font-family: var(--font-hand);
+    }
+    .form-control, .form-select {
+      background-color: #fff !important; border: 2px solid #cbd5e1 !important;
+      color: var(--text-header) !important;
+      padding: 10px 14px; border-radius: 16px;
+      font-size: 1rem; font-weight: 600; height: 48px;
+      box-shadow: inset 2px 2px 4px rgba(0,0,0,0.03);
+    }
+    #amount { color: var(--primary) !important; font-size: 1.4rem; font-family: var(--font-hand); letter-spacing: 1px; }
+    #keyword-input { padding-right: 40px; }
+    .clear-btn {
+      position: absolute; right: 12px; top: 50%; transform: translateY(-50%);
+      color: #94a3b8; cursor: pointer; font-size: 1.1rem;
+      display: none; z-index: 10;
+    }
+
+    .btn-action {
+      background: linear-gradient(135deg, #60a5fa 0%, #3b82f6 100%);
+      color: white; font-weight: 700; border-radius: var(--radius-pill);
+      padding: 14px; width: 100%; border: none; font-size: 1.1rem;
+      font-family: var(--font-hand);
+      box-shadow: 3px 3px 0 rgba(59, 130, 246, 0.25);
+      margin-top: 10px; border: 2px solid #bfdbfe;
+    }
+
+    .switch-group {
+      background: #f8fafc; padding: 8px 12px; border-radius: 16px;
+      border: 2px solid #e2e8f0; box-shadow: 2px 2px 0 #e2e8f0;
+      display: flex; align-items: center; justify-content: space-between;
+      height: 100%; white-space: nowrap;
+    }
+    .switch-label {
+      font-size: 0.85rem; font-weight: 700; color: var(--text-body);
+      font-family: var(--font-hand); margin-right: 4px;
+    }
+    .form-check-input {
+      width: 2.8em; height: 1.5em;
+      background-color: #cbd5e1; border: 2px solid #cbd5e1;
+      cursor: pointer; transition: 0.3s; flex-shrink: 0;
+    }
+    .form-check-input:checked { background-color: var(--primary); border-color: var(--primary); }
+
+    #result-area { display: none; animation: popUp 0.25s cubic-bezier(0.34, 1.56, 0.64, 1); }
+    @keyframes popUp { from { opacity: 0; transform: scale(0.98); } to { opacity: 1; transform: scale(1); } }
+
+    .result-tag {
+      background: var(--primary); color: white;
+      padding: 4px 16px; border-radius: 20px; font-size: 0.85rem;
+      font-weight: 700; display: inline-block; font-family: var(--font-hand);
+      box-shadow: 2px 2px 0 rgba(0,0,0,0.1);
+      transform: rotate(-1deg);
+    }
+
+    .plan-card {
+      padding: 16px; border-radius: 18px; margin-top: 12px;
+      border: 2px solid; position: relative; background: #fff;
+      box-shadow: 2px 2px 0 rgba(0,0,0,0.03);
+    }
+    .plan-winner { border-color: var(--primary); background: #f0f9ff; transform: rotate(-0.4deg); }
+    .winner-reward { font-size: 1.2rem; color: #34d399; font-weight: 900; font-family: var(--font-hand); }
+    .plan-b { border-color: #cbd5e1; border-style: dashed; background: #f8fafc; }
+    .plan-c { border-color: #fca5a5; border-style: dashed; background: #fff1f2; }
+    .plan-title { font-size: 0.85rem; color: var(--text-light); font-weight: 700; display: block; margin-bottom: 4px; font-family: var(--font-hand); }
+    .card-name { font-size: 1.05rem; font-weight: 800; color: var(--text-header); margin: 0; }
+
+    .nav-bottom {
+      position: fixed; bottom: 25px; left: 50%; transform: translateX(-50%);
+      width: 280px; background: #ffffff; border: 3px solid #bfdbfe;
+      border-radius: 50px; display: flex; justify-content: space-evenly;
+      padding: 8px; z-index: 2000; box-shadow: 4px 4px 0 rgba(191, 219, 254, 0.5);
+    }
+    .nav-item {
+      color: var(--text-light); font-size: 0.85rem; font-weight: 700;
+      cursor: pointer; padding: 6px 20px; transition: 0.2s;
+      display: flex; align-items: center; gap: 6px; font-family: var(--font-hand);
+      border-radius: 30px;
+    }
+    .nav-item.active { color: var(--primary); background: #eff6ff; }
+
+    .mini-badge {
+      display:inline-block; padding:2px 10px; border-radius:999px;
+      border:2px solid #e2e8f0; background:#fff; font-family:var(--font-hand);
+      font-weight:700; font-size:0.78rem; color:#334155;
+    }
+    .mini-note { font-size:0.8rem; font-weight:700; color:#64748b; font-family:var(--font-hand); }
+  </style>
+</head>
+
+<body>
+  <div class="header">
+    <div class="d-flex align-items-center">
+      <div class="header-icon me-3">✈️</div>
+      <div class="header-title">
+        <h5>哩程攻略 v7.5</h5>
+        <small>結帳日自動重置版</small>
+      </div>
+    </div>
+    <button class="btn btn-sm" style="border:2px solid #e2e8f0; background:#fff;" onclick="location.reload()">↻</button>
+  </div>
+
+  <div class="container-custom">
+    <div id="page-calc" class="page-section">
+      <div class="card-box">
+        <div class="row g-2 mb-3">
+          <div class="col-6">
+            <div class="switch-group" style="background:#fff1f2; border-color:#fecdd3;">
+              <span class="switch-label text-danger">🎂 生日月</span>
+              <input class="form-check-input" type="checkbox" id="birthdayMode">
+            </div>
+          </div>
+          <div class="col-6">
+            <div class="switch-group" style="background:#ecfdf5; border-color:#a7f3d0;">
+              <span class="switch-label text-success">🛫 越飛有哩</span>
+              <input class="form-check-input" type="checkbox" id="flyMode">
+            </div>
+          </div>
+        </div>
+
+        <div class="row g-2 mb-3">
+          <div class="col-6">
+            <div class="switch-group" style="background:#eff6ff; border-color:#bfdbfe;">
+              <span class="switch-label text-primary">🔁 以兌哩換算</span>
+              <input class="form-check-input" type="checkbox" id="redeemMode" checked>
+            </div>
+          </div>
+          <div class="col-6">
+            <label class="form-label mb-1">星展兌哩</label>
+            <select id="dbsTarget" class="form-select">
+              <option value="AM_EVA" selected>亞萬/長榮</option>
+              <option value="CI">華航</option>
+            </select>
+          </div>
+        </div>
+
+        <div class="mb-3">
+          <label class="form-label">消費類別</label>
+          <select id="category" class="form-select font-main text-primary fw-bold" style="border: 2px solid #60a5fa !important;">
+            <option value="general" selected>🛍️ 一般消費 / 其他</option>
+            <option value="flight_ci">🌸 華航機票 (官網)</option>
+            <option value="flight_cx">🌲 國泰機票 (官網)</option>
+            <option value="flight_other">✈️ 其他航空機票</option>
+          </select>
+        </div>
+
+        <div class="mb-3">
+          <label class="form-label">關鍵字 / 備註</label>
+          <div class="position-relative">
+            <input type="text" id="keyword-input" class="form-control" placeholder="例：餐廳、Agoda、Uniqlo..." autocomplete="off">
+            <span id="clear-key" class="clear-btn">✕</span>
+          </div>
+          <div class="mini-note mt-2">輸入商家名稱可觸發「匯豐Live+精選」或「CUBE權益」判斷。</div>
+        </div>
+
+        <div class="row g-2 mb-3">
+          <div class="col-6">
+            <label class="form-label">幣別</label>
+            <select id="currency" class="form-select font-main">
+              <option value="TWD" selected>🇹🇼 TWD</option>
+              <option value="JPY">🇯🇵 JPY</option>
+              <option value="USD">🇺🇸 USD</option>
+              <option value="EUR">🇪🇺 EUR</option>
+              <option value="KRW">🇰🇷 KRW</option>
+              <option value="THB">🇹🇭 THB</option>
+              <option value="CNY">🇨🇳 CNY</option>
+              <option value="HKD">🇭🇰 HKD</option>
+              <option value="SGD">🇸🇬 SGD</option>
+              <option value="VND">🇻🇳 VND</option>
+              <option value="MYR">🇲🇾 MYR</option>
+              <option value="PHP">🇵🇭 PHP</option>
+              <option value="INR">🇮🇳 INR</option>
+            </select>
+          </div>
+          <div class="col-6">
+            <label class="form-label">金額</label>
+            <input type="number" id="amount" class="form-control" placeholder="0" inputmode="decimal">
+          </div>
+        </div>
+
+        <div class="mb-3">
+          <label class="form-label">支付方式</label>
+          <select id="payment" class="form-select font-main">
+            <option value="physical">💳 實體刷卡</option>
+            <option value="online">🌐 線上刷卡</option>
+            <option value="apple_pay">🍎 Apple Pay</option>
+            <option value="line_pay">🟩 LINE Pay</option>
+          </select>
+        </div>
+
+        <button id="calc-btn" class="btn-action">✨ 開始精算 ✨</button>
+      </div>
+
+      <div id="result-area">
+        <div class="card-box" style="background: linear-gradient(to bottom, #eff6ff, #fff); border: 2px solid #bfdbfe;">
+          <div class="text-center mb-3"><span id="detected-tag" class="result-tag">分析完成</span></div>
+
+          <div id="fx-info" class="d-flex justify-content-between mb-2 p-2 rounded-3 bg-white border border-dashed border-primary-subtle small font-main" style="display:none;">
+            <span class="text-muted fw-bold">外幣換算（含1.5%手續費）</span>
+            <span class="fw-bolder text-primary" id="fx-total"></span>
+          </div>
+
+          <div class="plan-card plan-winner">
+            <span class="plan-title text-primary">👑 首選推薦</span>
+            <h4 class="card-name mt-2" id="res-card"></h4>
+            <div class="small text-muted mt-1 fw-bold" id="res-reason"></div>
+
+            <div class="mt-2 pt-2 border-top border-primary-subtle d-flex justify-content-between align-items-center">
+              <span class="small text-muted fw-bold">本筆可得哩程</span>
+              <span class="winner-reward" id="res-miles">0</span>
+            </div>
+
+            <div class="mt-2 d-flex justify-content-between align-items-center">
+              <span class="mini-badge" id="res-plan" style="display:none;"></span>
+              <span class="mini-badge" id="res-value" style="display:none;"></span>
+            </div>
+          </div>
+
+          <div id="warning-box" class="alert alert-danger border-2 border-dashed border-danger rounded-4 py-2 px-3 mt-3 mb-0 small fw-bold font-hand" style="display:none; background:#fff1f2; color:#dc2626;"></div>
+
+          <div class="plan-card plan-b">
+            <div class="d-flex justify-content-between align-items-center">
+              <div>
+                <span class="plan-title">🥈 第二順位</span>
+                <div class="card-name text-dark small mt-1" id="sec-card"></div>
+                <div class="small text-muted fw-bold" id="sec-reason"></div>
+              </div>
+              <div class="text-end">
+                <div class="text-secondary fw-bold small" id="sec-reward"></div>
+                <div class="small text-muted font-hand" style="font-size:0.75rem;" id="sec-miles"></div>
+              </div>
+            </div>
+          </div>
+
+          <div class="plan-card plan-c">
+            <div class="d-flex justify-content-between align-items-center">
+              <div>
+                <span class="plan-title text-danger">🥉 第三備案</span>
+                <div class="card-name text-dark small mt-1" id="thi-card"></div>
+              </div>
+              <div class="text-end">
+                <div class="text-danger fw-bold small" id="thi-reward"></div>
+                <div class="small text-muted font-hand" style="font-size:0.75rem;" id="thi-miles"></div>
+              </div>
+            </div>
+          </div>
+
+          <div class="d-grid gap-2 mt-3">
+            <button onclick="searchIcard()" class="btn btn-sm btn-outline-danger fw-bold rounded-pill">🔍 查詢 iCard.ai</button>
+            <button onclick="recordSafe()" class="btn btn-light border-2 border-dark fw-bold rounded-pill py-2">✅ 確認並記帳</button>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <div id="page-status" class="page-section" style="display:none;">
+      <div class="card-box">
+        <h5 class="font-hand fw-bold text-primary mb-3 ps-1">📊 歷史紀錄</h5>
+        <div class="small text-muted fw-bold mb-2">本月歷史記帳（僅供參考）</div>
+        <div class="table-responsive">
+          <table class="table table-sm align-middle">
+            <tbody id="milesTable"></tbody>
+          </table>
+        </div>
+        <div class="row g-2 mt-3">
+          <div class="col-6"><button class="btn btn-outline-danger w-100 fw-bold rounded-pill" onclick="resetMilesPeriod()">清空本月</button></div>
+          <div class="col-6"><button class="btn btn-outline-primary w-100 fw-bold rounded-pill" onclick="exportJson()">匯出 JSON</button></div>
+        </div>
+      </div>
+      </div>
+  </div>
+
+  <div class="nav-bottom">
+    <div class="nav-item active" onclick="switchPage('calc', this)">🧮 攻略</div>
+    <div class="nav-item" onclick="switchPage('status', this)">📊 監控</div>
+  </div>
+
+  <script>
+    /* =========================
+       哩程攻略 v7.5 - 結帳日自動重置版
+       ========================= */
+
+    // --- Part 1: 基礎設定與工具 ---
+    const ASIA_588_COUNTRIES = ['JPY','SGD','MYR','VND','PHP','INR','LKR']; 
+    const ASIA_COUNTRIES = ['JPY','KRW','SGD','VND','PHP','MYR','INR','LKR','THB','CNY','HKD','MOP'];
+
+    // 您的結帳日設定
+    const BILLING_DAYS = {
+      ctbc: 15,     // 中信
+      hsbc: 6,      // 匯豐
+      dbs: 4,       // 星展
+      cube: 18,     // 國泰
+      taishin: 20   // 台新
+    };
+
+    const RATES = {
+      'TWD': 1,
+      'USD': 33.5, 'JPY': 0.225, 'EUR': 36.0, 'CNY': 4.65, 'KRW': 0.025,
+      'HKD': 4.3, 'GBP': 42.5, 'THB': 0.96, 'AUD': 21.5, 'CAD': 23.5,
+      'SGD': 24.5, 'VND': 0.0013, 'PHP': 0.58, 'MOP': 4.2,
+      'MYR': 7.1, 'INR': 0.40, 'LKR': 0.10
+    };
+
+    const KEYWORDS = {
+      'px_mart': ['全聯', 'pxmart', 'px pay', '7-11', '全家', '便利商店', '超商', '萊爾富', 'ok'],
+      'cube_dept': ['sogo', '新光三越', '遠東', '百貨', 'outlet', '微風', '巨城', '夢時代', '漢神', 'skm', '101', '環球'],
+      'live_shopping': ['momo', 'pchome', '蝦皮', 'coupang', '淘寶', 'yahoo', '東森', '博客來', 'amazon', '酷澎'],
+      'shop_in_shop': ['uniqlo', 'zara', '無印', 'muji', 'h&m', 'gu', 'net', 'gap', 'lululemon', 'apple store', 'nike', 'adidas'],
+      'dining_wowprime': ['王品', '西堤', '夏慕尼', '聚', '青花驕', '和牛涮', '肉次方', '陶板屋', '原燒'],
+      'live_dining': ['餐廳', '吃飯', '饗食天堂', '欣葉', '壽司', '火鍋', '燒肉', '牛排', '居酒屋', '咖啡', '星巴克', '聚餐', '海底撈', '屋馬', '茶六', '鼎泰豐', '胡同', '乾杯', '藏壽司', '餐酒館', 'bar', '飯店'],
+      'dbs_ent': ['netflix', 'disney', 'spotify', 'youtube', '電影', '威秀', '好樂迪', '錢櫃', 'steam', 'playstation', 'nintendo'],
+      'dbs_food': ['ubereats', 'foodpanda', '外送'],
+      'travel_booking': ['agoda', 'booking', 'hotels', 'airbnb', 'expedia', 'klook', 'kkday', 'trip.com', '旅行社', '雄獅', '可樂'],
+      'linepay': ['line pay','linepay','line pay ']
+    };
+
+    const $ = (id) => document.getElementById(id);
+    const norm = (s) => (s || '').toString().toLowerCase().trim();
+
+    function matchKeyword(text, key){
+      const t = norm(text);
+      if(!KEYWORDS[key]) return false;
+      return KEYWORDS[key].some(w => t.includes(w.toLowerCase()));
+    }
+
+    function detectScenario(text){
+      const t = norm(text);
+      if(!t) return 'general';
+      for(const k in KEYWORDS){
+        if(matchKeyword(t, k)) return k;
+      }
+      return 'general';
+    }
+
+    // [New] 智慧結帳日計算機
+    function getBillingCycle(cardKey) {
+      // 模糊比對：例如 hsbc_live 對應 hsbc
+      let day = 1; 
+      for(let k in BILLING_DAYS){
+        if(cardKey && cardKey.includes(k)) day = BILLING_DAYS[k];
+      }
+      
+      const now = new Date();
+      const today = now.getDate();
+      const y = now.getFullYear();
+      const m = now.getMonth(); // 0-based
+
+      // 若今天 > 結帳日，則屬於下個月的帳單 (offset=1)
+      // 若今天 <= 結帳日，則屬於這個月的帳單 (offset=0)
+      let offset = (today > day) ? 1 : 0;
+      
+      // 帳單歸屬月份 Key (YYYY-MM)
+      // 注意：這只是存檔用的 Key，方便區分不同期
+      let billDate = new Date(y, m + offset, 1);
+      const pKey = `${billDate.getFullYear()}-${String(billDate.getMonth()+1).padStart(2,'0')}`;
+
+      // 計算顯示用的日期區間 (Start ~ End)
+      // End = 歸屬月的結帳日
+      // Start = End 的上個月結帳日 + 1天
+      let dEnd = new Date(y, m + offset, day);
+      let dStart = new Date(y, m + offset - 1, day + 1);
+      
+      const fmt = (d) => `${d.getMonth()+1}/${d.getDate()}`;
+      return { key: pKey, range: `${fmt(dStart)}~${fmt(dEnd)}` };
+    }
+
+    // 舊的 periodKey 只用來存歷史紀錄 (Calendar Month)
+    function periodKey(d = new Date()){
+      const y = d.getFullYear();
+      const m = String(d.getMonth()+1).padStart(2,'0');
+      return `${y}-${m}`;
+    }
+
+    async function fetchLiveRates(){
+      try{
+        const res = await fetch('https://api.exchangerate-api.com/v4/latest/TWD', { cache: 'no-store' });
+        const d = await res.json();
+        if(d && d.rates){
+          Object.keys(RATES).forEach(k=>{
+            if(k === 'TWD') return;
+            if(d.rates[k]) RATES[k] = 1 / d.rates[k];
+          });
+        }
+      }catch(e){ /* fallback */ }
+    }
+
+    function twdFrom(amount, currency){
+      const r = Number(RATES[currency] || 1);
+      return Math.round(Number(amount) * r);
+    }
+
+    function fxWithFee(twd){
+      const fee = Math.round(twd * 0.015);
+      return { fee, total: twd + fee };
+    }
+
+    let currentBest = null;
+
+    // --- Part 2: 卡片策略 ---
+
+    function calc_ctbc(ctx){
+      if(ctx.category === 'flight_ci'){
+        const rate = ctx.isBirthday ? 6 : 9;
+        const miles = Math.floor(ctx.twdSpend / rate);
+        return { key:'ctbc', name:'中信 華航鼎尊', miles, tpm: rate, reason: ctx.isBirthday ? '生日月華航最優' : '華航官網', pointsEarned: 0, spendForCap: ctx.twdBase };
+      }
+      if(ctx.isForeign){
+        if(ctx.payment === 'physical'){
+          const rate = ctx.isBirthday ? 6 : 9;
+          const miles = Math.floor(ctx.twdSpend / rate);
+          return { key:'ctbc', name:'中信 華航鼎尊', miles, tpm: rate, reason: ctx.isBirthday ? '生日+海外實體' : '海外實體', pointsEarned: 0, spendForCap: ctx.twdBase };
+        }
+        const rate = 18;
+        const miles = Math.floor(ctx.twdSpend / rate);
+        return { key:'ctbc', name:'中信 華航鼎尊', miles, tpm: rate, reason: '海外線上', pointsEarned: 0, spendForCap: ctx.twdBase };
+      }
+      const rate = 18;
+      const miles = Math.floor(ctx.twdSpend / rate);
+      return { key:'ctbc', name:'中信 華航鼎尊', miles, tpm: rate, reason: '國內一般', pointsEarned: 0, spendForCap: ctx.twdBase };
+    }
+
+    function calc_taishin(ctx){
+      if(ctx.category === 'flight_cx'){
+        const rate = ctx.isFlyMode ? 5 : 15;
+        const miles = Math.floor(ctx.twdSpend / rate);
+        return { key:'taishin', name:'台新 國泰航空世界', miles, tpm: rate, reason: ctx.isFlyMode ? '越飛(國泰官網)' : '航空購票', pointsEarned: 0, spendForCap: ctx.twdBase };
+      }
+      if(ctx.category === 'flight_other'){
+        const rate = 15;
+        const miles = Math.floor(ctx.twdSpend / rate);
+        return { key:'taishin', name:'台新 國泰航空世界', miles, tpm: rate, reason: '其他航空/海外', pointsEarned: 0, spendForCap: ctx.twdBase };
+      }
+      if(ctx.isForeign){
+        if(ctx.payment === 'physical'){
+          const rate = ctx.isFlyMode ? 5 : 15;
+          const miles = Math.floor(ctx.twdSpend / rate);
+          return { key:'taishin', name:'台新 國泰航空世界', miles, tpm: rate, reason: ctx.isFlyMode ? '越飛(海外實體)' : '海外實體', pointsEarned: 0, spendForCap: ctx.twdBase };
+        }
+        const rate = 15;
+        const miles = Math.floor(ctx.twdSpend / rate);
+        return { key:'taishin', name:'台新 國泰航空世界', miles, tpm: rate, reason: '海外線上', pointsEarned: 0, spendForCap: ctx.twdBase };
+      }
+      const rate = 22;
+      const miles = Math.floor(ctx.twdSpend / rate);
+      return { key:'taishin', name:'台新 國泰航空世界', miles, tpm: rate, reason: '國內一般', pointsEarned: 0, spendForCap: ctx.twdBase };
+    }
+
+    function calc_hsbc_traveler(ctx){
+      if(ctx.category === 'flight_other' && !ctx.isForeign){
+        const rate = 18;
+        const miles = Math.floor(ctx.twdSpend / rate);
+        return { key:'hsbc_traveler', name:'匯豐 旅人無限', miles, tpm: rate, reason: '其他航空(台幣)視同國內', pointsEarned: 0, spendForCap: ctx.twdBase };
+      }
+      if(ctx.isForeign || ctx.category.startsWith('flight_')){
+        const rate = 10;
+        const miles = Math.floor(ctx.twdSpend / rate);
+        return { key:'hsbc_traveler', name:'匯豐 旅人無限', miles, tpm: rate, reason: '海外/航空', pointsEarned: 0, spendForCap: ctx.twdBase };
+      }
+      const rate = 18;
+      const miles = Math.floor(ctx.twdSpend / rate);
+      return { key:'hsbc_traveler', name:'匯豐 旅人無限', miles, tpm: rate, reason: '保底', pointsEarned: 0, spendForCap: ctx.twdBase };
+    }
+
+    function calc_hsbc_live(ctx){
+      const redeem = ctx.redeemMode;
+      const isBonusChannel = ['live_dining','live_shopping','shop_in_shop'].includes(ctx.detected);
+      
+      let percent = 0.0088; 
+      let reason = '一般回饋';
+      let capHint = ''; 
+
+      if(isBonusChannel){
+        if(ctx.isForeign && ctx.detected === 'live_dining' && ASIA_588_COUNTRIES.includes(ctx.currency)){
+          percent = 0.0588;
+          reason = '精選餐飲(5.88%)';
+          capHint = '(上限2萬/3萬)';
+        } else {
+          percent = 0.0488;
+          reason = '指定通路(4.88%)';
+          capHint = '(上限2萬/3萬)';
+        }
+      }
+
+      const points = Math.floor(ctx.twdBase * percent);
+      const miles = redeem ? points * 2 : points;
+      const tpm = miles > 0 ? (ctx.twdSpend / miles) : 999999;
+      
+      let finalReason = reason + capHint + (redeem ? '→兌哩' : '');
+      return { key:'hsbc_live', name:'匯豐 Live+', miles, tpm, reason: finalReason, pointsEarned: points, spendForCap: ctx.twdBase, meta:{percent} };
+    }
+
+    function calc_cube(ctx){
+      const redeem = ctx.redeemMode;
+      const in3 = (ctx.isForeign || ['cube_dept','live_dining','travel_booking'].includes(ctx.detected) || ctx.category.startsWith('flight_'));
+      const isDept = (ctx.detected === 'cube_dept');
+      const isShopInShop = (ctx.detected === 'shop_in_shop');
+      
+      let percent = in3 ? 0.03 : 0.003;
+      let plan = in3 ? '建議切：趣旅行 / 指定3%' : '一般0.3%';
+      let reason = in3 ? '3% 方案' : '0.3% 一般';
+
+      if(isDept && isShopInShop){
+        percent = 0.003;
+        plan = '店中櫃排除→一般0.3%';
+        reason = '百貨店中櫃不算3%';
+      }
+
+      const points = Math.floor(ctx.twdBase * percent);
+      const miles = redeem ? Math.floor(points * (1000/360)) : points;
+      const tpm = miles > 0 ? (ctx.twdSpend / miles) : 999999;
+      return { key:'cube', name:'國泰 CUBE', miles, tpm, reason, plan, pointsEarned: points, spendForCap: ctx.twdBase, meta:{percent} };
+    }
+
+    function calc_dbs_garena(ctx){
+      const redeem = ctx.redeemMode;
+      const target = ctx.dbsTarget || 'AM_EVA';
+      const isLinePay = (ctx.payment === 'line_pay') || (ctx.detected === 'linepay') || (ctx.keyword.includes('line pay'));
+      const percent = isLinePay ? 0.10 : 0.01;
+      const points = Math.floor(ctx.twdBase * percent);
+      let miles = redeem ? points : points;
+      let reason = isLinePay ? 'LINE Pay 指定10%' : '一般回饋';
+
+      if(redeem){
+        if(target === 'CI'){
+          miles = Math.floor(points * (100/90));
+          reason += '→華航兌哩';
+        }else{
+          miles = points * 2;
+          reason += '→亞萬/長榮兌哩';
+        }
+      }
+      const tpm = miles > 0 ? (ctx.twdSpend / miles) : 999999;
+      return { key:'dbs_garena', name:'星展 傳說對決', miles, tpm, reason, pointsEarned: points, spendForCap: ctx.twdBase, meta:{percent, target} };
+    }
+
+    // --- Limit Manager (Cycle Aware) ---
+    const LIMIT_STORE_KEY = 'MILES_LIMITS_V2';
+    const LIMIT_USAGE_KEY = 'MILES_LIMIT_USAGE_V2';
+    
+    const LIMIT_DEFAULTS = {
+      dbs_garena: { name: '星展 傳說對決', caps: { spend_twd: 11363, points: 1000 } },
+      hsbc_live:  { name: '匯豐 Live+',     caps: { spend_twd: 29600, points: 0 } }, 
+      cube:       { name: '國泰 CUBE',      caps: { spend_twd: 0, points: 0 } }
+    };
+
+    function lsGet(key, fallback){
+      try{ const v = localStorage.getItem(key); return v ? JSON.parse(v) : fallback; }catch(e){ return fallback; }
+    }
+    function lsSet(key, val){
+      try{ localStorage.setItem(key, JSON.stringify(val)); }catch(e){}
+    }
+    function getLimits(){
+      const saved = lsGet(LIMIT_STORE_KEY, null);
+      if(!saved){ lsSet(LIMIT_STORE_KEY, LIMIT_DEFAULTS); return JSON.parse(JSON.stringify(LIMIT_DEFAULTS)); }
+      const merged = JSON.parse(JSON.stringify(LIMIT_DEFAULTS));
+      for(const k in saved){
+        merged[k] = merged[k] || saved[k];
+        merged[k].name = saved[k].name || merged[k].name;
+        merged[k].caps = Object.assign({}, merged[k].caps || {}, saved[k].caps || {});
+      }
+      lsSet(LIMIT_STORE_KEY, merged);
+      return merged;
+    }
+    function getUsage(){
+      return lsGet(LIMIT_USAGE_KEY, {});
+    }
+    
+    // [Updated] 新增用量時，使用動態的 cycleKey
+    function addUsage(cardKey, deltaSpendTwd, deltaPoints){
+      const usage = getUsage();
+      const cycleInfo = getBillingCycle(cardKey);
+      const p = cycleInfo.key; // 例如 2026-02
+
+      usage[p] = usage[p] || {};
+      usage[p][cardKey] = usage[p][cardKey] || { spend_twd: 0, points: 0 };
+      usage[p][cardKey].spend_twd += Math.max(0, Number(deltaSpendTwd)||0);
+      usage[p][cardKey].points += Math.max(0, Number(deltaPoints)||0);
+      lsSet(LIMIT_USAGE_KEY, usage);
+    }
+
+    // [Updated] 檢查時，也使用動態 cycleKey
+    function checkLimit(cardKey, thisSpendTwd, thisPoints){
+      const limits = getLimits();
+      const usage = getUsage();
+      const cycleInfo = getBillingCycle(cardKey);
+      const p = cycleInfo.key; 
+      
+      const cap = limits[cardKey]?.caps || {};
+      const used = usage[p]?.[cardKey] || { spend_twd:0, points:0 };
+      const capSpend = Number(cap.spend_twd)||0;
+      const capPoints = Number(cap.points)||0;
+      const spendEnabled = capSpend > 0;
+      const pointsEnabled = capPoints > 0;
+      const willSpend = used.spend_twd + (Number(thisSpendTwd)||0);
+      const willPoints = used.points + (Number(thisPoints)||0);
+      const spendOver = spendEnabled && willSpend > capSpend;
+      const pointsOver = pointsEnabled && willPoints > capPoints;
+      const spendNear = spendEnabled && willSpend >= capSpend * 0.9 && !spendOver;
+      const pointsNear = pointsEnabled && willPoints >= capPoints * 0.9 && !pointsOver;
+      
+      let level = 'ok';
+      if(spendOver || pointsOver) level = 'over';
+      else if(spendNear || pointsNear) level = 'near';
+      
+      return { level, p, capSpend, capPoints, usedSpend: used.spend_twd, usedPoints: used.points, remainSpend: spendEnabled ? Math.max(0, capSpend - used.spend_twd) : null, remainPoints: pointsEnabled ? Math.max(0, capPoints - used.points) : null, willSpend, willPoints };
+    }
+
+    // --- Part 3: UI 與 交互 ---
+    const MILES_STORE_KEY = 'MILES_RECORD_V7_2';
+    function loadMiles(){ return lsGet(MILES_STORE_KEY, {}); }
+    function saveMiles(data){ lsSet(MILES_STORE_KEY, data); }
+
+    function renderStatus(){
+      const p = periodKey(); // 歷史紀錄依然用月曆月
+      const data = loadMiles();
+      const rows = data[p] || {};
+      const tbody = $('milesTable');
+      tbody.innerHTML = '';
+      const keys = Object.keys(rows);
+      
+      if(keys.length === 0){
+        tbody.innerHTML = `<tr><td colspan="2" class="text-center text-muted py-3 small">尚無紀錄，請在攻略頁按「記帳」。</td></tr>`;
+      } else {
+        keys.sort((a,b)=> (rows[b]?.totalMiles||0) - (rows[a]?.totalMiles||0));
+        for(const k of keys){
+          const it = rows[k];
+          const tr = document.createElement('tr');
+          tr.innerHTML = `<td class="fw-bold text-dark small">${it.name}</td><td class="text-end fw-bold text-primary">+${Number(it.totalMiles||0).toLocaleString()}</td>`;
+          tbody.appendChild(tr);
+        }
+      }
+      renderLimitPanel();
+    }
+
+    function resetMilesPeriod(){
+      if(!confirm('確定清空本月歷史紀錄？（不影響上限計算）')) return;
+      const p = periodKey();
+      const data = loadMiles();
+      data[p] = {};
+      saveMiles(data);
+      renderStatus();
+    }
+
+    function exportJson(){
+      const data = { miles: loadMiles(), limits: getLimits(), limitUsage: getUsage() };
+      const blob = new Blob([JSON.stringify(data, null, 2)], { type:'application/json' });
+      const url = URL.createObjectURL(blob);
+      const a = document.createElement('a');
+      a.href = url;
+      a.download = `miles_backup.json`;
+      document.body.appendChild(a);
+      a.click();
+      a.remove();
+      URL.revokeObjectURL(url);
+    }
+
+    function renderLimitPanel(){
+      const statusPage = $('page-status');
+      if(!statusPage) return;
+      const box = statusPage.querySelector('.card-box');
+      if(!box) return;
+      const existed = document.getElementById('limit-panel');
+      if(existed) existed.remove();
+
+      const limits = getLimits();
+      const usageAll = getUsage();
+
+      const panel = document.createElement('div');
+      panel.id = 'limit-panel';
+      panel.className = 'card-box';
+      panel.style.marginTop = '14px';
+      panel.style.background = '#f1f5f9';
+      panel.innerHTML = `
+        <h5 class="font-hand fw-bold text-primary mb-3 ps-1">🧾 上限小管家</h5>
+        <div id="limit-rows"></div>
+        <div class="row g-2 mt-2">
+          <div class="col-6"><button class="btn btn-outline-danger w-100 fw-bold bg-white" id="resetLimitBtn" style="font-size:0.8rem;">重置上限用量</button></div>
+          <div class="col-6"><button class="btn btn-outline-secondary w-100 fw-bold bg-white" id="editLimitBtn" style="font-size:0.8rem;">設定上限</button></div>
+        </div>
+      `;
+      box.appendChild(panel);
+
+      const rowsEl = document.getElementById('limit-rows');
+      const makeRow = (key) => {
+        const name = limits[key]?.name || key;
+        
+        // [New] 取得該卡的結帳週期與用量
+        const cycleInfo = getBillingCycle(key);
+        const pKey = cycleInfo.key;
+        const rangeText = cycleInfo.range;
+        const usage = usageAll[pKey] || {};
+        
+        const capSpend = Number(limits[key]?.caps?.spend_twd||0);
+        const capPoints = Number(limits[key]?.caps?.points||0);
+        const usedSpend = Number(usage[key]?.spend_twd||0);
+        const usedPoints = Number(usage[key]?.points||0);
+
+        const spendTxt = capSpend>0 ? `金額：${usedSpend.toLocaleString()} / ${capSpend.toLocaleString()}` : `金額：無上限`;
+        const pointsTxt = capPoints>0 ? `點數：${usedPoints.toLocaleString()} / ${capPoints.toLocaleString()}` : `點數：無上限`;
+        
+        const near = (capSpend>0 && usedSpend >= capSpend*0.9) || (capPoints>0 && usedPoints >= capPoints*0.9);
+        const over = (capSpend>0 && usedSpend > capSpend) || (capPoints>0 && usedPoints > capPoints);
+        const warn = over ? '⛔️ 超額' : (near ? '⚠️ 接近' : '✅ 正常');
+
+        const card = document.createElement('div');
+        card.className = 'plan-card py-2 px-3 mb-2';
+        card.style.background = over ? '#fff1f2' : (near ? '#fffbeb' : '#ffffff');
+        card.style.borderColor = over ? '#fb7185' : '#e2e8f0';
+        
+        // 顯示週期
+        card.innerHTML = `
+          <div class="d-flex justify-content-between align-items-start">
+            <div>
+              <div class="fw-bold small">${name} <span class="text-primary" style="font-size:0.7rem;">(${rangeText})</span></div>
+              <div class="mini-note" style="font-size:0.75rem;">${spendTxt}<br>${pointsTxt}</div>
+            </div>
+            <div class="mini-badge">${warn}</div>
+          </div>`;
+        return card;
+      };
+      ['dbs_garena','hsbc_live','cube'].forEach(k => rowsEl.appendChild(makeRow(k)));
+
+      document.getElementById('resetLimitBtn').onclick = () => {
+        if(!confirm('確定重置所有上限用量？')) return;
+        lsSet(LIMIT_USAGE_KEY, {}); renderStatus();
+      };
+      document.getElementById('editLimitBtn').onclick = () => {
+        const cur = getLimits();
+        const spend = prompt(`星展 傳說對決：本期刷卡金額上限？\n目前=${cur.dbs_garena.caps.spend_twd}`);
+        if(spend !== null) cur.dbs_garena.caps.spend_twd = Math.max(0, Number(spend)||0);
+        const pts = prompt(`星展 傳說對決：本期點數上限？\n目前=${cur.dbs_garena.caps.points}`);
+        if(pts !== null) cur.dbs_garena.caps.points = Math.max(0, Number(pts)||0);
+        lsSet(LIMIT_STORE_KEY, cur); renderStatus();
+      };
+    }
+
+    function switchPage(page, btn){
+      $('page-calc').style.display = (page === 'calc') ? 'block' : 'none';
+      $('page-status').style.display = (page === 'status') ? 'block' : 'none';
+      document.querySelectorAll('.nav-item').forEach(el => el.classList.remove('active'));
+      btn.classList.add('active');
+      if(page === 'status') renderStatus();
+      window.scrollTo(0,0);
+    }
+
+    function searchIcard(){
+      const val = $('keyword-input').value;
+      if(!val){ alert('請先輸入關鍵字'); return; }
+      window.open(`https://www.google.com/search?q=site:icard.ai+${encodeURIComponent(val)}+回饋`, '_blank');
+    }
+
+    function setBadge(el, text, show=true){
+      if(!el) return; el.innerText = text; el.style.display = show ? 'inline-block' : 'none';
+    }
+
+    function formatTPM(tpm){
+      if(!isFinite(tpm) || tpm <= 0) return '';
+      return `約 ${tpm.toFixed(1)} 元/哩`;
+    }
+
+    function calculateSafe(){
+      const rawAmt = parseFloat($('amount').value);
+      if(!rawAmt || rawAmt <= 0){ alert('請輸入有效金額'); return; }
+
+      const currency = $('currency').value;
+      const isForeign = currency !== 'TWD';
+      const keyword = norm($('keyword-input').value);
+      const detected = detectScenario(keyword);
+      const category = $('category').value;
+      const payment = $('payment').value;
+      const isBirthday = $('birthdayMode').checked;
+      const isFlyMode = $('flyMode').checked;
+      const redeemMode = $('redeemMode').checked;
+      const dbsTarget = $('dbsTarget').value;
+      const twdBase = twdFrom(rawAmt, currency);
+      const fx = isForeign ? fxWithFee(twdBase) : { fee:0, total:twdBase };
+      const twdSpend = fx.total;
+
+      if(isForeign){
+        $('fx-info').style.display = 'flex';
+        $('fx-total').innerText = `NT$ ${twdSpend.toLocaleString()}`;
+      }else{ $('fx-info').style.display = 'none'; }
+
+      const ctx = { currency, isForeign, keyword, detected, category, payment, isBirthday, isFlyMode, redeemMode, dbsTarget, twdBase, twdSpend };
+
+      const candidates = [
+        calc_ctbc(ctx), calc_taishin(ctx), calc_hsbc_traveler(ctx),
+        calc_hsbc_live(ctx), calc_cube(ctx), calc_dbs_garena(ctx)
+      ].filter(x => x && x.miles >= 0);
+
+      candidates.sort((a,b)=> (a.tpm||999999) - (b.tpm||999999));
+
+      const win = candidates[0];
+      const sec = candidates[1] || null;
+      const thi = candidates[2] || null;
+
+      $('detected-tag').innerText = (isForeign && ASIA_COUNTRIES.includes(currency)) ? '亞洲消費' : (isForeign ? '海外消費' : '一般消費');
+      $('res-card').innerText = win.name;
+      $('res-reason').innerText = win.reason;
+      $('res-miles').innerText = `+ ${Number(win.miles||0).toLocaleString()} 哩`;
+
+      const planEl = $('res-plan');
+      if(win.key === 'cube' && win.plan) setBadge(planEl, `CUBE: ${win.plan}`, true);
+      else setBadge(planEl, '', false);
+      setBadge($('res-value'), formatTPM(win.tpm), true);
+
+      if(sec){
+        $('sec-card').innerText = sec.name; $('sec-reason').innerText = sec.reason;
+        $('sec-reward').innerText = formatTPM(sec.tpm); $('sec-miles').innerText = `+${sec.miles}哩`;
+      } else { $('sec-card').innerText = '無'; $('sec-reason').innerText=''; $('sec-reward').innerText=''; $('sec-miles').innerText=''; }
+
+      if(thi){
+        $('thi-card').innerText = thi.name; $('thi-reward').innerText = formatTPM(thi.tpm); $('thi-miles').innerText = `+${thi.miles}哩`;
+      } else { $('thi-card').innerText='無'; $('thi-reward').innerText=''; $('thi-miles').innerText=''; }
+
+      const warn = $('warning-box');
+      let warnText = '';
+      if(win.tpm > 50) warnText = '⚠️ 累積效率較差（>50元/哩）';
+      if(isForeign && payment === 'line_pay') warnText = '⛔️ 海外不建議用 LINE Pay';
+      
+      const limitCheck = checkLimit(win.key, win.spendForCap || 0, win.pointsEarned || 0);
+      if(limitCheck.level === 'over') warnText = `⛔️ 上限小管家：此筆記帳將「超過上限」！`;
+      else if(limitCheck.level === 'near') warnText = `⚠️ 上限小管家：已接近上限（≥90%）`;
+
+      if(warnText){ warn.style.display = 'block'; warn.innerText = warnText; } else { warn.style.display = 'none'; }
+      $('result-area').style.display = 'block';
+      $('result-area').scrollIntoView({ behavior:'smooth', block:'start' });
+      currentBest = { ...win, p: periodKey(), currency, rawAmt, twdBase, twdSpend, keyword };
+    }
+
+    function recordSafe(){
+      if(!currentBest){ alert('請先開始精算'); return; }
+      if(!confirm(`確定記帳？\n卡別：${currentBest.name}\n本筆：${Number(currentBest.miles||0).toLocaleString()} 哩`)) return;
+      
+      // 1. 存歷史紀錄 (Calendar Month)
+      const p = periodKey();
+      const data = loadMiles();
+      data[p] = data[p] || {};
+      data[p][currentBest.key] = data[p][currentBest.key] || { name: currentBest.name, totalMiles: 0 };
+      data[p][currentBest.key].totalMiles += Number(currentBest.miles||0);
+      saveMiles(data);
+      
+      // 2. 存上限用量 (Billing Cycle)
+      addUsage(currentBest.key, Number(currentBest.spendForCap||0), Number(currentBest.pointsEarned||0));
+      
+      alert('✅ 記帳成功！');
+      renderStatus();
+    }
+
+    function bindUI(){
+      const clearBtn = $('clear-key');
+      const input = $('keyword-input');
+      input.addEventListener('input', ()=>{ clearBtn.style.display = input.value ? 'block' : 'none'; });
+      clearBtn.addEventListener('click', ()=>{ input.value = ''; clearBtn.style.display = 'none'; input.focus(); });
+      $('calc-btn').addEventListener('click', calculateSafe);
+    }
+
+    window.addEventListener('load', async ()=>{
+      bindUI();
+      renderStatus();
+      await fetchLiveRates();
+    });
+  </script>
+</body>
+</html>
